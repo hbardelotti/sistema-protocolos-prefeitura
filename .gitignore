@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+# Dados gerados ao usar o sistema (o arquivo de assuntos é versionado)
+data/protocolos.json
+data/sequencia.json
+data/.tmp-*
