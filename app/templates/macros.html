@@ -1,0 +1,36 @@
+{# Componentes reutilizados pelas duas páginas. #}
+
+{% macro campo(nome, rotulo, form, erros, tipo="text", ajuda=None, obrigatorio=True, prefixo="") %}
+  {% set id = prefixo ~ nome %}
+  {% set erro = erros.get(nome) %}
+  <div class="campo{% if erro %} campo-erro{% endif %}">
+    <label for="{{ id }}">{{ rotulo }}{% if not obrigatorio %} <span class="opcional">(opcional)</span>{% endif %}</label>
+    {% if tipo == "textarea" %}
+      <textarea id="{{ id }}" name="{{ nome }}" rows="5"
+        {% if erro or ajuda %}aria-describedby="{% if ajuda %}{{ id }}-ajuda{% endif %}{% if erro %} {{ id }}-erro{% endif %}"{% endif %}
+        {% if erro %}aria-invalid="true"{% endif %}>{{ form.get(nome, '') }}</textarea>
+    {% else %}
+      <input id="{{ id }}" name="{{ nome }}" type="{{ tipo }}" value="{{ form.get(nome, '') if tipo != 'password' else '' }}"
+        {% if erro or ajuda %}aria-describedby="{% if ajuda %}{{ id }}-ajuda{% endif %}{% if erro %} {{ id }}-erro{% endif %}"{% endif %}
+        {% if erro %}aria-invalid="true"{% endif %}>
+    {% endif %}
+    {% if ajuda %}<p class="ajuda" id="{{ id }}-ajuda">{{ ajuda }}</p>{% endif %}
+    {% if erro %}<p class="mensagem-erro" id="{{ id }}-erro">{{ erro }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro tag(situacao) %}
+  <span class="tag tag-{{ situacao | lower }}">{{ SITUACOES.get(situacao, situacao) }}</span>
+{% endmacro %}
+
+{% macro historico(movimentacoes, mostrar_texto=True) %}
+  <ol class="historico">
+    {% for m in movimentacoes %}
+      <li>
+        <span class="historico-data">{{ m.data | data_br }}</span>
+        <strong>{{ m.acao }}</strong> · {{ m.autor }}
+        {% if mostrar_texto and m.texto %}<p class="historico-texto">{{ m.texto }}</p>{% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+{% endmacro %}

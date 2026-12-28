@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{% endblock %} · {{ NOME_SISTEMA }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Ir para o conteúdo</a>
+
+  <header class="topo">
+    <div class="faixa"><div class="container">{{ NOME_PREFEITURA }}</div></div>
+    <div class="container topo-principal">
+      <a class="marca" href="{{ url_for('principal.cidadao') }}">{{ NOME_SISTEMA }}</a>
+      <nav aria-label="Páginas do sistema">
+        {% set pagina = request.endpoint or '' %}
+        <a href="{{ url_for('principal.cidadao') }}"
+           {% if pagina in ('principal.cidadao', 'principal.abrir', 'principal.consultar') %}aria-current="page"{% endif %}>Cidadão</a>
+        <a href="{{ url_for('principal.atendimento') }}"
+           {% if pagina.startswith('principal.') and pagina not in ('principal.cidadao', 'principal.abrir', 'principal.consultar') %}aria-current="page"{% endif %}>Atendimento</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo" class="container">
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% for categoria, mensagem in mensagens %}
+        <div class="alerta alerta-{{ categoria }}" role="{{ 'alert' if categoria == 'erro' else 'status' }}">{{ mensagem }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block conteudo %}{% endblock %}
+  </main>
+
+  <footer class="rodape">
+    <div class="container">{{ NOME_PREFEITURA }} · Sistema de demonstração com dados fictícios</div>
+  </footer>
+</body>
+</html>

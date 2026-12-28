@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% from "macros.html" import campo, tag, historico with context %}
+{% block titulo %}Atendimento{% endblock %}
+{% block conteudo %}
+
+{% if not autenticado %}
+  <h1>Atendimento da prefeitura</h1>
+  <section class="cartao cartao-estreito" aria-labelledby="titulo-entrar">
+    <h2 id="titulo-entrar">Acesso restrito</h2>
+    <p>Esta área é usada pelos servidores para analisar e responder os pedidos.</p>
+    {% if erro_senha %}<div class="alerta alerta-erro" role="alert">{{ erro_senha }}</div>{% endif %}
+    <form method="post" action="{{ url_for('principal.entrar') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ campo("senha", "Senha de atendimento", {}, {}, tipo="password") }}
+      <button type="submit" class="botao">Entrar</button>
+    </form>
+  </section>
+{% else %}
+
+<div class="titulo-linha">
+  <h1>Protocolos</h1>
+  <form method="post" action="{{ url_for('principal.sair') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="botao botao-secundario botao-pequeno">Sair</button>
+  </form>
+</div>
+
+{% if selecionado %}
+  {% set p = selecionado %}
+  {% set prazo = info_prazo(p) %}
+  <section class="cartao detalhe" aria-labelledby="titulo-detalhe">
+    <div class="titulo-linha">
+      <h2 id="titulo-detalhe">Protocolo {{ p.numero }} {{ tag(p.situacao) }}
+        {% if prazo.atrasado %}<span class="tag tag-atrasado">Atrasado</span>{% endif %}</h2>
+      <a href="{{ url_for('principal.atendimento', situacao=filtro) }}">Fechar</a>
+    </div>
+    <dl class="dados">
+      <div><dt>Solicitante</dt><dd>{{ p.nome }}</dd></div>
+      <div><dt>E-mail</dt><dd>{{ p.email }}</dd></div>
+      <div><dt>Assunto</dt><dd>{{ p.assunto }} · {{ p.setor }}</dd></div>
+      <div><dt>Aberto em</dt><dd>{{ p.criado_em | data_br }}</dd></div>
+      <div><dt>Prazo</dt><dd>{{ p.prazo_em | data_br(False) }} ({{ prazo.texto }})</dd></div>
+    </dl>
+    <h3>Descrição do pedido</h3>
+    <p class="descricao">{{ p.descricao }}</p>
+
+    {% if p.resposta %}
+      <div class="resposta resposta-{{ p.resposta.resultado | lower }}">
+        <h3>Resposta enviada: {{ SITUACOES[p.resposta.resultado] }}</h3>
+        <p>{{ p.resposta.texto }}</p>
+      </div>
+    {% endif %}
+
+    <h3>Histórico</h3>
+    {{ historico(p.movimentacoes) }}
+
+    {% if p.situacao == "ABERTO" %}
+      <form class="acao" method="post" action="{{ url_for('principal.iniciar_analise', protocolo_id=p.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h3>Iniciar análise</h3>
+        {{ campo("observacao", "Observação interna", form, erros, tipo="textarea", obrigatorio=False,
+                 ajuda="Fica só no histórico interno; o cidadão não vê.") }}
+        <button type="submit" class="botao">Iniciar análise</button>
+      </form>
+    {% elif p.situacao == "EM_ANALISE" %}
+      <form class="acao" method="post" action="{{ url_for('principal.responder', protocolo_id=p.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h3>Responder ao cidadão</h3>
+        <fieldset class="campo{% if erros.resultado %} campo-erro{% endif %}"
+          {% if erros.resultado %}aria-describedby="resultado-erro"{% endif %}>
+          <legend>Resultado</legend>
+          <label class="opcao"><input type="radio" name="resultado" value="DEFERIDO"
+            {% if form.get('resultado') == 'DEFERIDO' %}checked{% endif %}> Deferido — pedido atendido</label>
+          <label class="opcao"><input type="radio" name="resultado" value="INDEFERIDO"
+            {% if form.get('resultado') == 'INDEFERIDO' %}checked{% endif %}> Indeferido — pedido negado, com o motivo</label>
+          {% if erros.resultado %}<p class="mensagem-erro" id="resultado-erro">{{ erros.resultado }}</p>{% endif %}
+        </fieldset>
+        {{ campo("texto", "Resposta ao cidadão", form, erros, tipo="textarea",
+                 ajuda="O cidadão verá este texto na consulta. Mínimo de 10 caracteres.") }}
+        <button type="submit" class="botao">Enviar resposta e encerrar</button>
+      </form>
+    {% endif %}
+  </section>
+{% endif %}
+
+<nav class="filtros" aria-label="Filtrar por situação">
+  <a href="{{ url_for('principal.atendimento') }}" {% if not filtro %}aria-current="page"{% endif %}>
+    Todos ({{ contagem.values() | sum }})</a>
+  {% for codigo, rotulo in SITUACOES.items() %}
+    <a href="{{ url_for('principal.atendimento', situacao=codigo) }}" {% if filtro == codigo %}aria-current="page"{% endif %}>
+      {{ rotulo }} ({{ contagem[codigo] }})</a>
+  {% endfor %}
+</nav>
+
+{% if lista %}
+  <div class="tabela-rolagem">
+    <table>
+      <caption class="visualmente-oculto">Lista de protocolos{% if filtro %} — {{ SITUACOES[filtro] }}{% endif %}</caption>
+      <thead>
+        <tr><th scope="col">Número</th><th scope="col">Aberto em</th><th scope="col">Assunto</th>
+            <th scope="col">Solicitante</th><th scope="col">Situação</th><th scope="col">Prazo</th></tr>
+      </thead>
+      <tbody>
+        {% for p in lista %}
+          {% set prazo = info_prazo(p) %}
+          <tr {% if selecionado and selecionado.id == p.id %}class="linha-selecionada"{% endif %}>
+            <td><a href="{{ url_for('principal.atendimento', id=p.id, situacao=filtro) }}">{{ p.numero }}</a></td>
+            <td>{{ p.criado_em | data_br(False) }}</td>
+            <td>{{ p.assunto }}</td>
+            <td>{{ p.nome }}</td>
+            <td>{{ tag(p.situacao) }}</td>
+            <td>{% if prazo.atrasado %}<span class="tag tag-atrasado">Atrasado</span> {% endif %}{{ prazo.texto }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p class="vazio">Nenhum protocolo {% if filtro %}na situação "{{ SITUACOES[filtro] }}"{% else %}registrado ainda{% endif %}.</p>
+{% endif %}
+
+{% endif %}
+{% endblock %}
