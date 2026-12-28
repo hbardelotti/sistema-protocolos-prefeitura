@@ -1,0 +1,7 @@
+[
+  {"id": "buraco-via", "nome": "Reparo de buraco em via", "setor": "Secretaria de Obras", "prazo_dias": 30},
+  {"id": "poda-arvore", "nome": "Poda ou remoção de árvore", "setor": "Secretaria de Meio Ambiente", "prazo_dias": 15},
+  {"id": "iluminacao", "nome": "Lâmpada de poste apagada", "setor": "Secretaria de Obras", "prazo_dias": 10},
+  {"id": "segunda-via-iptu", "nome": "Segunda via de IPTU", "setor": "Secretaria de Finanças", "prazo_dias": 5},
+  {"id": "foco-dengue", "nome": "Denúncia de foco de dengue", "setor": "Secretaria de Saúde", "prazo_dias": 7}
+]
